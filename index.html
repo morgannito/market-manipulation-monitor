@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Market Manipulation Monitor</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0a0a0a; color: #e0e0e0; }
+        .container { max-width: 900px; margin: 0 auto; padding: 20px; }
+        h1 { font-size: 1.8rem; margin-bottom: 8px; color: #fff; }
+        .subtitle { color: #888; margin-bottom: 30px; }
+        .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 30px; }
+        .stat { background: #1a1a1a; border: 1px solid #333; border-radius: 8px; padding: 16px; text-align: center; }
+        .stat .number { font-size: 2rem; font-weight: 700; color: #3b82f6; }
+        .stat .label { font-size: 0.8rem; color: #888; margin-top: 4px; }
+        .category-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+        .category-filter button { background: #1a1a1a; border: 1px solid #333; color: #ccc; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-size: 0.85rem; }
+        .category-filter button.active { background: #3b82f6; color: #fff; border-color: #3b82f6; }
+        .event { background: #1a1a1a; border: 1px solid #222; border-radius: 8px; padding: 16px; margin-bottom: 10px; }
+        .event .meta { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .event .date { color: #666; font-size: 0.8rem; }
+        .event .title { font-weight: 600; margin-bottom: 4px; }
+        .event .content { color: #999; font-size: 0.9rem; line-height: 1.5; }
+        .empty { text-align: center; color: #666; padding: 40px; }
+        .updated { text-align: center; color: #444; font-size: 0.8rem; margin-top: 30px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Market Manipulation Monitor</h1>
+    <p class="subtitle">AI-powered tracker for crypto exchange manipulation events</p>
+
+    <div class="stats" id="stats">
+        <div class="stat"><div class="number" id="total">-</div><div class="label">Events Tracked</div></div>
+        <div class="stat"><div class="number" id="categories">-</div><div class="label">Categories</div></div>
+        <div class="stat"><div class="number" id="period">-</div><div class="label">Days Covered</div></div>
+    </div>
+
+    <div class="category-filter" id="filters"></div>
+    <div id="events"><div class="empty">Loading events...</div></div>
+    <div class="updated" id="updated"></div>
+</div>
+
+<script>
+var allEvents = [];
+
+function escapeHtml(text) {
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.textContent;
+}
+
+function createEventElement(event) {
+    var container = document.createElement('div');
+    container.className = 'event';
+
+    var meta = document.createElement('div');
+    meta.className = 'meta';
+
+    var catSpan = document.createElement('span');
+    catSpan.textContent = event._category || '';
+    catSpan.style.cssText = 'font-size:0.75rem;padding:2px 8px;border-radius:10px;background:#333;color:#fff;';
+    meta.appendChild(catSpan);
+
+    var dateSpan = document.createElement('span');
+    dateSpan.className = 'date';
+    dateSpan.textContent = event.timestamp ? new Date(event.timestamp).toLocaleDateString() : '';
+    meta.appendChild(dateSpan);
+
+    container.appendChild(meta);
+
+    var title = document.createElement('div');
+    title.className = 'title';
+    title.textContent = (event.title || event.text || '').substring(0, 120);
+    container.appendChild(title);
+
+    var content = document.createElement('div');
+    content.className = 'content';
+    content.textContent = (event.summary || event.description || '').substring(0, 200);
+    container.appendChild(content);
+
+    return container;
+}
+
+function renderEvents(events) {
+    var el = document.getElementById('events');
+    el.textContent = '';
+    if (events.length === 0) {
+        var empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'No events found.';
+        el.appendChild(empty);
+        return;
+    }
+    events.slice(0, 50).forEach(function(e) {
+        el.appendChild(createEventElement(e));
+    });
+}
+
+function renderFilters(categories) {
+    var el = document.getElementById('filters');
+    var allBtn = document.createElement('button');
+    allBtn.textContent = 'All';
+    allBtn.className = 'active';
+    allBtn.addEventListener('click', function() {
+        renderEvents(allEvents);
+        el.querySelectorAll('button').forEach(function(b) { b.classList.remove('active'); });
+        allBtn.classList.add('active');
+    });
+    el.appendChild(allBtn);
+
+    Object.keys(categories).forEach(function(cat) {
+        var btn = document.createElement('button');
+        btn.textContent = cat + ' (' + categories[cat] + ')';
+        btn.addEventListener('click', function() {
+            renderEvents(allEvents.filter(function(e) { return e._category === cat; }));
+            el.querySelectorAll('button').forEach(function(b) { b.classList.remove('active'); });
+            btn.classList.add('active');
+        });
+        el.appendChild(btn);
+    });
+}
+
+async function load() {
+    try {
+        var eventsRes = await fetch('data/events.json');
+        var summaryRes = await fetch('data/summary.json');
+        allEvents = await eventsRes.json();
+        var summary = await summaryRes.json();
+
+        document.getElementById('total').textContent = summary.total_events;
+        document.getElementById('categories').textContent = Object.keys(summary.by_category).length;
+
+        if (summary.period && summary.period.start && summary.period.end) {
+            var days = Math.ceil((new Date(summary.period.end) - new Date(summary.period.start)) / 86400000);
+            document.getElementById('period').textContent = days;
+        }
+        document.getElementById('updated').textContent = 'Last updated: ' + new Date(summary.last_updated).toLocaleDateString();
+
+        renderFilters(summary.by_category);
+        renderEvents(allEvents);
+    } catch (e) {
+        document.getElementById('events').textContent = '';
+        var empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = 'No data yet. Run the data collection script first.';
+        document.getElementById('events').appendChild(empty);
+    }
+}
+
+load();
+</script>
+</body>
+</html>

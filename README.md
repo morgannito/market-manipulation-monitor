@@ -1,40 +1,48 @@
-# Product Kit Template
+# Market Manipulation Monitor
 
-Auto-fetch data from CPW API and build your product on top.
+AI-powered tracker for crypto exchange market manipulation events. Monitors wash trading, spoofing, regulatory enforcement actions, and DeFi exploits across the crypto ecosystem.
 
-### Setup and Build
+Built with the [Product Development Kit](https://github.com/1712n/product-kit-template) from DN Institute.
 
-1. Use this template: Click "Use this template" button above
-2. Subscribe to API: Go to [CPW API](https://rapidapi.com/CPWatch/api/cpw-tracker) and subscribe to `Basic` plan (100 free requests/month)
-3. Add API key: Go to Settings → Secrets → Actions, add `RAPIDAPI_KEY`
-4. Сustomize data source: Edit [`scripts/api-call.js`](scripts/api-call.js) to change what you track
-5. Build your product: Use the auto-updating [`data/events.json`](data/events.json) however you want
+## What it tracks
 
-### What It Does
+| Category | Description |
+|---|---|
+| **Wash Trading** | Fake volume, self-trading, bot-driven manipulation on exchanges |
+| **Market Manipulation** | Price manipulation, pump & dump schemes, insider trading |
+| **Regulatory Enforcement** | SEC/CFTC/DOJ actions, fines, settlements against exchanges |
+| **Spoofing** | Order book manipulation, layering, phantom orders |
+| **DeFi Exploits** | Flash loan attacks, reentrancy exploits, rug pulls |
 
-- Monitors industry chatter for catastrophic event signals
-- Fetches fresh data weekly (configurable schedule)
-- Saves results to [`data/events.json`](data/events.json)
-- Provides foundation for early detection tools
+## How it works
 
-### Customize Your Detection
+1. **Data Collection** — Fetches events from the CPW Tracker API across 5 monitored categories every week via GitHub Actions
+2. **AI Analysis** — Uses GitHub Models to generate weekly intelligence briefs summarizing key events
+3. **Static Site** — Publishes results to GitHub Pages with a clean, searchable interface
 
-Edit [`scripts/api-call.js`](scripts/api-call.js):
+## Live Site
 
-```javascript
-// Change these parameters:
-entities: "financial custodians",        // What to monitor
-topic: "cyberattack"                   // Event type (default: "catastrophic event")
+**[View the Monitor](https://morgannito.github.io/market-manipulation-monitor/)**
+
+## Setup
+
+1. Fork this repository
+2. Add `RAPIDAPI_KEY` to your repository secrets (Settings > Secrets > Actions)
+3. Get your API key from [RapidAPI](https://rapidapi.com/hub)
+4. GitHub Actions will automatically update data weekly
+
+### Manual update
+
+```bash
+export RAPIDAPI_KEY=your-key
+node scripts/api-call.js
 ```
 
-Time range is configurable (max 7 days):
-```javascript
-startTime.setDate(startTime.getDate() - 1)  // Last 24 hours
- ```
+## Data
 
-### Build Your Tool
+- `data/events.json` — Raw event data with timestamps and categories
+- `data/summary.json` — Aggregated statistics and category breakdown
 
-Use the event data to build alert systems, monitoring dashboards, notification tools, research platforms, or whatever problem you're interested in.
+## License
 
-> [!NOTE]
-> The [workflow file](.github/workflows/deploy.yml) includes commented examples for GitHub Pages deployment and social media integration.
+MIT
